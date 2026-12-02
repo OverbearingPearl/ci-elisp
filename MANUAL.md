@@ -881,8 +881,34 @@ Seven things are used more than once and are defined once:
 | `melpa-status` | the only place that knows what "published" means: melpazoid asks it whether the recipe exists, and the announcement asks it for the page, the recipe URL and the count |
 | `mail-card` | the frame both cards are built in: header colour, title, footer, and nothing about the message |
 | `notify-melpa` | the once-only announcement: checks the `melpa-published` tag, mails, writes the tag |
+| `melpa-downloads` | the weekly count, for a package already on MELPA; silence before the recipe exists |
 | `notify-failure` | builds the report, reads the run's identity from the `github` context, hands it to `send-mail` |
 | `perf` | the pull request run and the nightly run execute the same thing, differing only in whether a budget that is over fails |
+
+### Downloads: the recurring count
+
+`melpa.yml` is the transition (once, tagged); `downloads.yml` is the number,
+weekly on Monday 04:40 UTC.  It is a separate workflow rather than a second
+job in `melpa.yml` for two reasons: a job that runs weekly and a job that runs
+daily would share one cron and one `concurrency` group, and the announcement
+writes a tag -- a path nobody wants in the run that mails a number.
+
+Both call `melpa-status`, which is where "is it published" is decided.  Before
+the recipe exists the count job makes one request, gets a 404, and ends green
+with a summary line saying so: no mail, because "still not published" is the
+same sentence as last week.  After it exists the count may still be absent --
+a package MELPA has served zero times is missing from
+`download_counts.json` -- and the mail then says "no downloads recorded yet"
+rather than printing `0`, which is a claim the data does not make.
+
+No secret is required to run it.  Missing `SMTP_HOST` or `NOTIFY_EMAIL` means
+the mail step is skipped and the summary says which names are missing;
+nothing fails, for the same reason as everywhere else: an unconfigured mail
+server is a choice, not a build error.  A mail server that is configured and
+down is `send-mail`'s `continue-on-error`, so it is logged and the run stays
+green.  What can still fail the job is the probe itself -- a 5xx, a timeout, a
+DNS failure -- and that goes to `notify-failure` under `stage: downloads`,
+because "could not ask" and "not published" must not look alike.
 
 `notify-failure` takes `stage` and the SMTP inputs and nothing else.  The
 repository, ref, commit and run URL come from `github`, which a composite

@@ -268,7 +268,7 @@ else
   [ ! -d .github ] || refuse_if_dirty .github
   rm -rf .github
   cp -R "$here/templates/github" .github
-  echo "wrote .github/ (ci, perf, melpa and release; melpazoid is a manual job)"
+  echo "wrote .github/ (ci, perf, melpa, downloads and release; melpazoid is a manual job)"
   touched="$touched .github"
 fi
 
